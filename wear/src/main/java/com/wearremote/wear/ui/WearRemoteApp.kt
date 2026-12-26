@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -24,6 +26,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.wear.compose.material.Icon
 import androidx.wear.compose.material.Text
 import com.wearremote.wear.model.ConnectionState
 import com.wearremote.wear.model.RemoteMode
@@ -159,11 +162,23 @@ private fun TopModeBar(
             selected = currentMode == RemoteMode.NAV_PAD,
             onClick = { onSelectMode(RemoteMode.NAV_PAD) }
         )
-        ModePill(
-            label = "KB",
-            selected = currentMode == RemoteMode.KEYBOARD,
-            onClick = { onSelectMode(RemoteMode.KEYBOARD) }
-        )
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(12.dp))
+                .background(
+                    if (currentMode == RemoteMode.KEYBOARD) WearPalette.Primary else WearPalette.Surface
+                )
+                .clickable { onSelectMode(RemoteMode.KEYBOARD) }
+                .padding(horizontal = 9.dp, vertical = 4.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Keyboard,
+                contentDescription = "Keyboard",
+                tint = if (currentMode == RemoteMode.KEYBOARD) WearPalette.OnPrimary else WearPalette.TextPrimary,
+                modifier = Modifier.size(15.dp)
+            )
+        }
         Box(
             modifier = Modifier
                 .size(24.dp)

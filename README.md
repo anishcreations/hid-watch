@@ -5,7 +5,7 @@ Use your Wear OS Galaxy Watch (Watch 4 / 5 / 6 / 7 / Ultra / FE) as a Bluetooth 
 <details>
 <summary><b>Why I built this</b></summary>
 
-After a display issue, touch on my phone occasionally drops out at the worst moments — like in the middle of a payment or a quick task. Since I already have a Wear OS watch on my wrist, I built this strictly as a lightweight fallback and extra preparation for whenever a phone screen breaks or stops cooperating: a standalone Bluetooth HID remote to move a cursor, navigate, and type basic input straight from the watch.
+After a display replacemnet, touch on my phone occasionally drops out at the worst moments — like in the middle of a payment or a quick task. Since I already have a Wear OS watch on my wrist, I built this strictly as a lightweight fallback and extra preparation for whenever a phone screen breaks or stops cooperating: a standalone Bluetooth HID remote to move a cursor, navigate, and type basic input straight from the watch.
 
 </details>
 

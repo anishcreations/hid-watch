@@ -17,10 +17,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.KeyboardArrowLeft
-import androidx.compose.material.icons.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.ViewCarousel
 import androidx.compose.runtime.Composable
@@ -77,19 +77,19 @@ fun NavPadScreen(
             )
 
             Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(vertical = 4.dp)
+                modifier = Modifier.padding(vertical = 2.dp)
             ) {
                 DpadArrowButton(
-                    icon = Icons.Rounded.KeyboardArrowLeft,
+                    icon = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
                     description = "Left",
                     onClick = { onNavAction(NavAction.LEFT) }
                 )
 
                 Box(
                     modifier = Modifier
-                        .size(46.dp)
+                        .size(40.dp)
                         .clip(CircleShape)
                         .background(WearPalette.Primary)
                         .clickable { onNavAction(NavAction.OK) },
@@ -97,14 +97,14 @@ fun NavPadScreen(
                 ) {
                     Text(
                         text = "OK",
-                        fontSize = 13.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = WearPalette.OnPrimary
                     )
                 }
 
                 DpadArrowButton(
-                    icon = Icons.Rounded.KeyboardArrowRight,
+                    icon = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                     description = "Right",
                     onClick = { onNavAction(NavAction.RIGHT) }
                 )
@@ -120,7 +120,7 @@ fun NavPadScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = 10.dp, start = 20.dp, end = 20.dp),
+                .padding(bottom = 8.dp, start = 24.dp, end = 24.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -136,7 +136,7 @@ fun NavPadScreen(
             )
             Box(
                 modifier = Modifier
-                    .size(34.dp)
+                    .size(30.dp)
                     .clip(CircleShape)
                     .background(WearPalette.SurfaceElevated)
                     .combinedClickable(
@@ -149,7 +149,7 @@ fun NavPadScreen(
                     imageVector = Icons.Rounded.ViewCarousel,
                     contentDescription = "Recents (Hold to switch app)",
                     tint = WearPalette.TextPrimary,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(16.dp)
                 )
             }
         }
@@ -164,7 +164,7 @@ private fun DpadArrowButton(
 ) {
     Box(
         modifier = Modifier
-            .size(38.dp)
+            .size(34.dp)
             .clip(CircleShape)
             .background(WearPalette.Surface)
             .border(1.dp, WearPalette.MutedBorder, CircleShape)
@@ -175,7 +175,7 @@ private fun DpadArrowButton(
             imageVector = icon,
             contentDescription = description,
             tint = WearPalette.TextPrimary,
-            modifier = Modifier.size(22.dp)
+            modifier = Modifier.size(20.dp)
         )
     }
 }

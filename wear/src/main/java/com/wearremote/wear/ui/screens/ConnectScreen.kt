@@ -1,7 +1,7 @@
 package com.wearremote.wear.ui.screens
 
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bluetooth
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Speed
@@ -67,15 +68,16 @@ fun ConnectScreen(
 
     ScalingLazyColumn(
         state = listState,
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        autoCentering = null,
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 26.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp),
         modifier = Modifier
             .fillMaxSize()
             .focusRequester(focusRequester)
             .focusable()
             .onRotaryScrollEvent { event ->
                 scope.launch {
-                    listState.animateScrollBy(event.verticalScrollPixels)
+                    listState.scrollBy(event.verticalScrollPixels)
                 }
                 true
             }
@@ -100,6 +102,27 @@ fun ConnectScreen(
                 }
             }
 
+            is ConnectionState.Connecting -> {
+                item {
+                    Chip(
+                        onClick = onDisconnect,
+                        label = { Text("Disconnect / Cancel") },
+                        icon = {
+                            Icon(
+                                Icons.Rounded.Close,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        },
+                        colors = ChipDefaults.secondaryChipColors(
+                            backgroundColor = WearPalette.SurfaceElevated,
+                            contentColor = WearPalette.Error
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+
             is ConnectionState.Connected -> {
                 item {
                     Chip(
@@ -117,6 +140,13 @@ fun ConnectScreen(
                     Chip(
                         onClick = onDisconnect,
                         label = { Text("Disconnect") },
+                        icon = {
+                            Icon(
+                                Icons.Rounded.Close,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        },
                         colors = ChipDefaults.secondaryChipColors(
                             backgroundColor = WearPalette.SurfaceElevated,
                             contentColor = WearPalette.Error
@@ -135,7 +165,7 @@ fun ConnectScreen(
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = WearPalette.TextSecondary,
-                modifier = Modifier.padding(top = 4.dp)
+                modifier = Modifier.padding(top = 2.dp)
             )
         }
 
@@ -151,9 +181,18 @@ fun ConnectScreen(
             }
         } else {
             items(bondedHosts, key = { it.address }) { host ->
-                val isCurrent = (connectionState as? ConnectionState.Connected)?.host?.address == host.address
+                val isConnected = (connectionState as? ConnectionState.Connected)?.host?.address == host.address
+                val isConnecting = (connectionState as? ConnectionState.Connecting)?.host?.address == host.address
+                val subtitle = when {
+                    isConnected -> "Connected · Tap to disconnect"
+                    isConnecting -> "Connecting… · Tap to cancel"
+                    host.isPhone -> "Phone · Tap to connect"
+                    else -> "Tap to connect"
+                }
                 Chip(
-                    onClick = { onConnect(host) },
+                    onClick = {
+                        if (isConnected || isConnecting) onDisconnect() else onConnect(host)
+                    },
                     label = {
                         Text(
                             text = host.name,
@@ -163,21 +202,30 @@ fun ConnectScreen(
                     },
                     secondaryLabel = {
                         Text(
-                            text = if (isCurrent) "Connected" else if (host.isPhone) "Phone · Tap to connect" else host.address,
+                            text = subtitle,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            color = when {
+                                isConnected -> WearPalette.Primary
+                                isConnecting -> WearPalette.Amber
+                                else -> WearPalette.TextSecondary
+                            }
                         )
                     },
                     icon = {
                         Icon(
                             imageVector = if (host.isPhone) Icons.Rounded.PhoneAndroid else Icons.Rounded.Bluetooth,
                             contentDescription = null,
-                            tint = if (isCurrent || host.isPhone) WearPalette.Primary else WearPalette.TextSecondary,
+                            tint = when {
+                                isConnected || host.isPhone -> WearPalette.Primary
+                                isConnecting -> WearPalette.Amber
+                                else -> WearPalette.TextSecondary
+                            },
                             modifier = Modifier.size(18.dp)
                         )
                     },
                     colors = ChipDefaults.secondaryChipColors(
-                        backgroundColor = if (isCurrent) WearPalette.SurfaceElevated else WearPalette.Surface,
+                        backgroundColor = if (isConnected || isConnecting) WearPalette.SurfaceElevated else WearPalette.Surface,
                         contentColor = WearPalette.TextPrimary
                     ),
                     modifier = Modifier.fillMaxWidth()

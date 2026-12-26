@@ -47,8 +47,10 @@ class HidRemoteTransport(
 
     private var hidDevice: BluetoothHidDevice? = null
     private var activeDevice: BluetoothDevice? = null
+    private var connectingDevice: BluetoothDevice? = null
     private var pendingHost: BondedHost? = null
     private var proxyTimeoutJob: Job? = null
+    private var connectTimeoutJob: Job? = null
     private var started = false
 
     private val _connectionState = MutableStateFlow<ConnectionState>(ConnectionState.Initializing)
@@ -107,14 +109,21 @@ class HidRemoteTransport(
 
             when (state) {
                 BluetoothProfile.STATE_CONNECTING -> {
+                    connectingDevice = device
                     _connectionState.value = ConnectionState.Connecting(host)
                 }
                 BluetoothProfile.STATE_CONNECTED -> {
+                    connectTimeoutJob?.cancel()
+                    connectingDevice = null
                     activeDevice = device
                     saveLastHostAddress(host.address)
                     _connectionState.value = ConnectionState.Connected(host)
                 }
                 BluetoothProfile.STATE_DISCONNECTED -> {
+                    connectTimeoutJob?.cancel()
+                    if (connectingDevice?.address == device.address) {
+                        connectingDevice = null
+                    }
                     if (activeDevice?.address == device.address) {
                         activeDevice = null
                     }
@@ -313,29 +322,48 @@ class HidRemoteTransport(
             }
 
         _connectionState.value = ConnectionState.Connecting(host)
+        connectingDevice = target
         val initiated = try {
             currentHid.connect(target)
         } catch (t: Throwable) {
+            connectingDevice = null
             _connectionState.value = ConnectionState.Disconnected(t.message ?: "Connect failed")
             false
         }
         if (!initiated) {
+            connectingDevice = null
             _connectionState.value = ConnectionState.Disconnected(
                 "Could not connect to ${host.name}. Make sure Bluetooth is on and screen is awake."
             )
+            return
+        }
+
+        connectTimeoutJob?.cancel()
+        connectTimeoutJob = scope.launch {
+            delay(CONNECT_TIMEOUT_MS)
+            if (_connectionState.value is ConnectionState.Connecting && activeDevice == null) {
+                disconnect()
+                _connectionState.value = ConnectionState.Disconnected(
+                    "Timed out connecting to ${host.name}. Tap to retry."
+                )
+            }
         }
     }
 
     override fun disconnect() {
-        val currentHid = hidDevice ?: return
-        val target = activeDevice ?: return
-        if (!hasBluetoothConnectPermission()) return
-        try {
-            currentHid.disconnect(target)
-        } catch (_: Throwable) {
-            // Ignore
+        connectTimeoutJob?.cancel()
+        pendingHost = null
+        val currentHid = hidDevice
+        val target = activeDevice ?: connectingDevice
+        if (currentHid != null && target != null && hasBluetoothConnectPermission()) {
+            try {
+                currentHid.disconnect(target)
+            } catch (_: Throwable) {
+                // Ignore
+            }
         }
         activeDevice = null
+        connectingDevice = null
         _connectionState.value = ConnectionState.Disconnected()
     }
 
@@ -472,6 +500,7 @@ class HidRemoteTransport(
         const val PREFS_NAME = "wear_remote_hid"
         const val KEY_LAST_HOST_ADDRESS = "last_host_address"
         const val PROXY_TIMEOUT_MS = 5000L
+        const val CONNECT_TIMEOUT_MS = 10000L
         const val CLICK_HOLD_MS = 28L
         const val KEY_HOLD_MS = 20L
         const val INTER_KEY_GAP_MS = 18L

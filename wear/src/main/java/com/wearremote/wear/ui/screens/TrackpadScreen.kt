@@ -182,7 +182,7 @@ fun BottomNavIcon(
 ) {
     Box(
         modifier = Modifier
-            .size(34.dp)
+            .size(30.dp)
             .clip(CircleShape)
             .background(WearPalette.SurfaceElevated)
             .clickable(onClick = onClick),
@@ -192,7 +192,7 @@ fun BottomNavIcon(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = WearPalette.TextPrimary,
-            modifier = Modifier.size(18.dp)
+            modifier = Modifier.size(16.dp)
         )
     }
 }

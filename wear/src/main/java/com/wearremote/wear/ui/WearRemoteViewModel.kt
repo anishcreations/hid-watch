@@ -136,7 +136,7 @@ class WearRemoteViewModel(application: Application) : AndroidViewModel(applicati
 
     fun onRotaryScroll(verticalScrollPixels: Float) {
         rotaryRemainder += verticalScrollPixels
-        val threshold = 48f
+        val threshold = 24f
         while (rotaryRemainder >= threshold) {
             rotaryRemainder -= threshold
             transport.moveMouse(0, 0, buttons = 0, wheel = -1)
