@@ -9,13 +9,15 @@ object HidReportBuilder {
         buttons: Int,
         dx: Int,
         dy: Int,
-        wheel: Int = 0
+        wheel: Int = 0,
+        hWheel: Int = 0
     ): ByteArray {
         val maskedButtons = (buttons and 0x07).toByte()
         val clampedDx = dx.coerceIn(-127, 127).toByte()
         val clampedDy = dy.coerceIn(-127, 127).toByte()
         val clampedWheel = wheel.coerceIn(-127, 127).toByte()
-        return byteArrayOf(maskedButtons, clampedDx, clampedDy, clampedWheel)
+        val clampedHWheel = hWheel.coerceIn(-127, 127).toByte()
+        return byteArrayOf(maskedButtons, clampedDx, clampedDy, clampedWheel, clampedHWheel)
     }
 
     fun keyboardReport(
@@ -40,4 +42,21 @@ object HidReportBuilder {
     )
 
     fun consumerReleaseReport(): ByteArray = ByteArray(HidDescriptor.CONSUMER_REPORT_SIZE)
+
+    fun touchReport(
+        touching: Boolean,
+        x: Int,
+        y: Int
+    ): ByteArray {
+        val flags = if (touching) 0x03.toByte() else 0x00.toByte()
+        val cx = x.coerceIn(0, HidDescriptor.TOUCH_MAX)
+        val cy = y.coerceIn(0, HidDescriptor.TOUCH_MAX)
+        return byteArrayOf(
+            flags,
+            (cx and 0xFF).toByte(),
+            ((cx shr 8) and 0xFF).toByte(),
+            (cy and 0xFF).toByte(),
+            ((cy shr 8) and 0xFF).toByte()
+        )
+    }
 }

@@ -49,6 +49,7 @@ fun WearRemoteApp(
     val sensitivity by viewModel.sensitivity.collectAsState()
     val isDragLocked by viewModel.isDragLocked.collectAsState()
     val isSwipeMode by viewModel.isSwipeMode.collectAsState()
+    val isFullscreenPad by viewModel.isFullscreenPad.collectAsState()
     val lastTyped by viewModel.lastTypedFeedback.collectAsState()
 
     val haptic = LocalHapticFeedback.current
@@ -59,14 +60,16 @@ fun WearRemoteApp(
             .background(WearPalette.Background)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            TopModeBar(
-                currentMode = mode,
-                connectionState = connectionState,
-                onSelectMode = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    viewModel.selectMode(it)
-                }
-            )
+            if (!(mode == RemoteMode.TRACKPAD && isFullscreenPad)) {
+                TopModeBar(
+                    currentMode = mode,
+                    connectionState = connectionState,
+                    onSelectMode = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        viewModel.selectMode(it)
+                    }
+                )
+            }
 
             Box(
                 modifier = Modifier
@@ -78,14 +81,22 @@ fun WearRemoteApp(
                         connectionState = connectionState,
                         isDragLocked = isDragLocked,
                         isSwipeMode = isSwipeMode,
+                        isFullscreen = isFullscreenPad,
                         sensitivityLabel = sensitivity.label,
                         onToggleSwipeMode = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             viewModel.toggleSwipeMode()
                         },
+                        onToggleFullscreen = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            viewModel.toggleFullscreenPad()
+                        },
                         onDragStart = viewModel::onTrackpadDragStart,
                         onDrag = viewModel::onTrackpadDrag,
                         onDragEnd = viewModel::resetTrackpadRemainder,
+                        onTouchSwipeStart = viewModel::onTouchSwipeStart,
+                        onTouchSwipeMove = viewModel::onTouchSwipeMove,
+                        onTouchSwipeEnd = viewModel::onTouchSwipeEnd,
                         onTap = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             viewModel.onTrackpadTap()

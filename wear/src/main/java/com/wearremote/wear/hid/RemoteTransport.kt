@@ -20,9 +20,10 @@ interface RemoteTransport {
     fun connect(host: BondedHost)
     fun disconnect()
 
-    fun moveMouse(dx: Int, dy: Int, buttons: Int = 0, wheel: Int = 0)
+    fun moveMouse(dx: Int, dy: Int, buttons: Int = 0, wheel: Int = 0, hWheel: Int = 0)
     fun clickMouse(buttonMask: Int = 1)
     fun setMouseButtons(buttons: Int)
+    fun sendTouch(touching: Boolean, x: Int, y: Int)
 
     suspend fun sendNavAction(action: NavAction)
     suspend fun sendText(text: String)

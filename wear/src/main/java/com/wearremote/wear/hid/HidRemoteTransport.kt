@@ -367,11 +367,11 @@ class HidRemoteTransport(
         _connectionState.value = ConnectionState.Disconnected()
     }
 
-    override fun moveMouse(dx: Int, dy: Int, buttons: Int, wheel: Int) {
-        if (dx == 0 && dy == 0 && wheel == 0 && buttons == 0) return
+    override fun moveMouse(dx: Int, dy: Int, buttons: Int, wheel: Int, hWheel: Int) {
+        if (dx == 0 && dy == 0 && wheel == 0 && hWheel == 0 && buttons == 0) return
         sendRawReport(
             HidDescriptor.REPORT_ID_MOUSE,
-            HidReportBuilder.mouseReport(buttons, dx, dy, wheel)
+            HidReportBuilder.mouseReport(buttons, dx, dy, wheel, hWheel)
         )
     }
 
@@ -394,7 +394,14 @@ class HidRemoteTransport(
     override fun setMouseButtons(buttons: Int) {
         sendRawReport(
             HidDescriptor.REPORT_ID_MOUSE,
-            HidReportBuilder.mouseReport(buttons, 0, 0, 0)
+            HidReportBuilder.mouseReport(buttons, 0, 0, 0, 0)
+        )
+    }
+
+    override fun sendTouch(touching: Boolean, x: Int, y: Int) {
+        sendRawReport(
+            HidDescriptor.REPORT_ID_TOUCH,
+            HidReportBuilder.touchReport(touching, x, y)
         )
     }
 

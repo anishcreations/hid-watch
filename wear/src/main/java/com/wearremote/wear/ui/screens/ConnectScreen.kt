@@ -73,14 +73,14 @@ fun ConnectScreen(
         verticalArrangement = Arrangement.spacedBy(5.dp),
         modifier = Modifier
             .fillMaxSize()
-            .focusRequester(focusRequester)
-            .focusable()
             .onRotaryScrollEvent { event ->
                 scope.launch {
                     listState.scrollBy(event.verticalScrollPixels)
                 }
                 true
             }
+            .focusRequester(focusRequester)
+            .focusable()
     ) {
         item {
             ConnectionBanner(connectionState)

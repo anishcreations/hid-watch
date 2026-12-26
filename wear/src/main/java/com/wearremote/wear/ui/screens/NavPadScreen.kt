@@ -56,12 +56,12 @@ fun NavPadScreen(
         modifier = Modifier
             .fillMaxSize()
             .padding(horizontal = 16.dp, vertical = 2.dp)
-            .focusRequester(focusRequester)
-            .focusable()
             .onRotaryScrollEvent { event ->
                 onRotaryScroll(event.verticalScrollPixels)
                 true
-            },
+            }
+            .focusRequester(focusRequester)
+            .focusable(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween
     ) {

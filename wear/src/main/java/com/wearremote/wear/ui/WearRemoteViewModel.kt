@@ -40,12 +40,18 @@ class WearRemoteViewModel(application: Application) : AndroidViewModel(applicati
     private val _isSwipeMode = MutableStateFlow(false)
     val isSwipeMode: StateFlow<Boolean> = _isSwipeMode.asStateFlow()
 
+    private val _isFullscreenPad = MutableStateFlow(false)
+    val isFullscreenPad: StateFlow<Boolean> = _isFullscreenPad.asStateFlow()
+
     private val _lastTypedFeedback = MutableStateFlow<String?>(null)
     val lastTypedFeedback: StateFlow<String?> = _lastTypedFeedback.asStateFlow()
 
     private var remX = 0f
     private var remY = 0f
     private var rotaryRemainder = 0f
+    private var touchActive = false
+    private var touchX = 5000f
+    private var touchY = 5000f
     private var wasConnected = false
 
     init {
@@ -75,7 +81,19 @@ class WearRemoteViewModel(application: Application) : AndroidViewModel(applicati
         if (_isDragLocked.value && newMode != RemoteMode.TRACKPAD) {
             releaseDragLock()
         }
+        if (newMode != RemoteMode.TRACKPAD) {
+            _isFullscreenPad.value = false
+            onTouchSwipeEnd()
+        }
         _mode.value = newMode
+    }
+
+    fun toggleFullscreenPad() {
+        _isFullscreenPad.value = !_isFullscreenPad.value
+    }
+
+    fun exitFullscreenPad() {
+        _isFullscreenPad.value = false
     }
 
     fun connect(host: BondedHost) {
@@ -99,19 +117,19 @@ class WearRemoteViewModel(application: Application) : AndroidViewModel(applicati
         if (_isDragLocked.value) {
             releaseDragLock()
         }
+        if (!next) {
+            onTouchSwipeEnd()
+        }
     }
 
     fun onTrackpadDragStart() {
         remX = 0f
         remY = 0f
-        if (_isSwipeMode.value) {
-            transport.setMouseButtons(1)
-        }
     }
 
     fun onTrackpadDrag(deltaX: Float, deltaY: Float) {
         val speed = hypot(deltaX, deltaY)
-        val accelBoost = if (_isSwipeMode.value) 1.5f else if (speed > 14f) 1.35f else 1f
+        val accelBoost = if (speed > 14f) 1.35f else 1f
         val scale = _sensitivity.value.multiplier * accelBoost
 
         remX += deltaX * scale
@@ -122,7 +140,7 @@ class WearRemoteViewModel(application: Application) : AndroidViewModel(applicati
         if (moveX != 0 || moveY != 0) {
             remX -= moveX
             remY -= moveY
-            val buttons = if (_isDragLocked.value || _isSwipeMode.value) 1 else 0
+            val buttons = if (_isDragLocked.value) 1 else 0
             transport.moveMouse(dx = moveX, dy = moveY, buttons = buttons)
         }
     }
@@ -130,8 +148,26 @@ class WearRemoteViewModel(application: Application) : AndroidViewModel(applicati
     fun resetTrackpadRemainder() {
         remX = 0f
         remY = 0f
-        if (_isSwipeMode.value && !_isDragLocked.value) {
-            transport.setMouseButtons(0)
+    }
+
+    fun onTouchSwipeStart(normX: Float, normY: Float) {
+        touchX = (normX * 10000f).coerceIn(100f, 9900f)
+        touchY = (normY * 10000f).coerceIn(100f, 9900f)
+        touchActive = true
+        transport.sendTouch(true, touchX.roundToInt(), touchY.roundToInt())
+    }
+
+    fun onTouchSwipeMove(normDx: Float, normDy: Float) {
+        if (!touchActive) return
+        touchX = (touchX + normDx * 14500f).coerceIn(0f, 10000f)
+        touchY = (touchY + normDy * 14500f).coerceIn(0f, 10000f)
+        transport.sendTouch(true, touchX.roundToInt(), touchY.roundToInt())
+    }
+
+    fun onTouchSwipeEnd() {
+        if (touchActive) {
+            touchActive = false
+            transport.sendTouch(false, touchX.roundToInt(), touchY.roundToInt())
         }
     }
 
@@ -158,7 +194,7 @@ class WearRemoteViewModel(application: Application) : AndroidViewModel(applicati
 
     fun onRotaryScroll(verticalScrollPixels: Float) {
         rotaryRemainder += verticalScrollPixels
-        val threshold = 24f
+        val threshold = 16f
         while (rotaryRemainder >= threshold) {
             rotaryRemainder -= threshold
             transport.moveMouse(0, 0, buttons = 0, wheel = -1)
