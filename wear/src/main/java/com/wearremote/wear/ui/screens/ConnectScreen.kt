@@ -1,0 +1,280 @@
+package com.wearremote.wear.ui.screens
+
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Bluetooth
+import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.TouchApp
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.rotary.onRotaryScrollEvent
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import androidx.wear.compose.foundation.lazy.items
+import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
+import androidx.wear.compose.material.Chip
+import androidx.wear.compose.material.ChipDefaults
+import androidx.wear.compose.material.Icon
+import androidx.wear.compose.material.Text
+import com.wearremote.wear.model.BondedHost
+import com.wearremote.wear.model.ConnectionState
+import com.wearremote.wear.model.HidDiagnostics
+import com.wearremote.wear.model.SensitivityLevel
+import com.wearremote.wear.ui.theme.WearPalette
+import kotlinx.coroutines.launch
+
+@Composable
+fun ConnectScreen(
+    connectionState: ConnectionState,
+    bondedHosts: List<BondedHost>,
+    diagnostics: HidDiagnostics,
+    sensitivity: SensitivityLevel,
+    onRequestPermissions: () -> Unit,
+    onRefresh: () -> Unit,
+    onConnect: (BondedHost) -> Unit,
+    onDisconnect: () -> Unit,
+    onOpenTrackpad: () -> Unit,
+    onCycleSensitivity: () -> Unit,
+    onRequestDiscoverable: () -> Unit
+) {
+    val listState = rememberScalingLazyListState()
+    val focusRequester = remember { FocusRequester() }
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(Unit) {
+        focusRequester.requestFocus()
+    }
+
+    ScalingLazyColumn(
+        state = listState,
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .focusRequester(focusRequester)
+            .focusable()
+            .onRotaryScrollEvent { event ->
+                scope.launch {
+                    listState.animateScrollBy(event.verticalScrollPixels)
+                }
+                true
+            }
+    ) {
+        item {
+            ConnectionBanner(connectionState)
+        }
+
+        when (connectionState) {
+            is ConnectionState.PermissionRequired -> {
+                item {
+                    Chip(
+                        onClick = onRequestPermissions,
+                        label = { Text("Allow Bluetooth") },
+                        icon = { Icon(Icons.Rounded.Bluetooth, contentDescription = null) },
+                        colors = ChipDefaults.primaryChipColors(
+                            backgroundColor = WearPalette.Primary,
+                            contentColor = WearPalette.OnPrimary
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+
+            is ConnectionState.Connected -> {
+                item {
+                    Chip(
+                        onClick = onOpenTrackpad,
+                        label = { Text("Open Trackpad") },
+                        icon = { Icon(Icons.Rounded.TouchApp, contentDescription = null) },
+                        colors = ChipDefaults.primaryChipColors(
+                            backgroundColor = WearPalette.Primary,
+                            contentColor = WearPalette.OnPrimary
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                item {
+                    Chip(
+                        onClick = onDisconnect,
+                        label = { Text("Disconnect") },
+                        colors = ChipDefaults.secondaryChipColors(
+                            backgroundColor = WearPalette.SurfaceElevated,
+                            contentColor = WearPalette.Error
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+
+            else -> Unit
+        }
+
+        item {
+            Text(
+                text = "Paired Devices",
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = WearPalette.TextSecondary,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+        }
+
+        if (bondedHosts.isEmpty()) {
+            item {
+                Text(
+                    text = "No paired devices found. Pair watch & phone in Bluetooth settings.",
+                    fontSize = 11.sp,
+                    color = WearPalette.TextSecondary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                )
+            }
+        } else {
+            items(bondedHosts, key = { it.address }) { host ->
+                val isCurrent = (connectionState as? ConnectionState.Connected)?.host?.address == host.address
+                Chip(
+                    onClick = { onConnect(host) },
+                    label = {
+                        Text(
+                            text = host.name,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
+                    secondaryLabel = {
+                        Text(
+                            text = if (isCurrent) "Connected" else if (host.isPhone) "Phone · Tap to connect" else host.address,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
+                    icon = {
+                        Icon(
+                            imageVector = if (host.isPhone) Icons.Rounded.PhoneAndroid else Icons.Rounded.Bluetooth,
+                            contentDescription = null,
+                            tint = if (isCurrent || host.isPhone) WearPalette.Primary else WearPalette.TextSecondary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    },
+                    colors = ChipDefaults.secondaryChipColors(
+                        backgroundColor = if (isCurrent) WearPalette.SurfaceElevated else WearPalette.Surface,
+                        contentColor = WearPalette.TextPrimary
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+
+        item {
+            Chip(
+                onClick = onRefresh,
+                label = { Text("Refresh Devices") },
+                icon = { Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                colors = ChipDefaults.secondaryChipColors(
+                    backgroundColor = WearPalette.Surface,
+                    contentColor = WearPalette.TextPrimary
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        item {
+            Chip(
+                onClick = onRequestDiscoverable,
+                label = { Text("Make Watch Discoverable") },
+                colors = ChipDefaults.secondaryChipColors(
+                    backgroundColor = WearPalette.Surface,
+                    contentColor = WearPalette.TextPrimary
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        item {
+            Chip(
+                onClick = onCycleSensitivity,
+                label = { Text("Trackpad Speed") },
+                secondaryLabel = { Text(sensitivity.label) },
+                icon = { Icon(Icons.Rounded.Speed, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                colors = ChipDefaults.secondaryChipColors(
+                    backgroundColor = WearPalette.Surface,
+                    contentColor = WearPalette.TextPrimary
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        item {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 6.dp, bottom = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "HID Diagnostics",
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = WearPalette.TextSecondary
+                )
+                Text(
+                    text = "Proxy: ${diagnostics.profileProxyReady} · SDP: ${diagnostics.sdpRegistered}",
+                    fontSize = 10.sp,
+                    color = WearPalette.TextSecondary
+                )
+                Text(
+                    text = diagnostics.lastCallbackEvent,
+                    fontSize = 10.sp,
+                    color = WearPalette.TextSecondary,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ConnectionBanner(state: ConnectionState) {
+    val (title, color) = when (state) {
+        is ConnectionState.PermissionRequired -> "Bluetooth Permission Needed" to WearPalette.Error
+        is ConnectionState.BluetoothDisabled -> "Enable Watch Bluetooth" to WearPalette.Error
+        is ConnectionState.Initializing -> "Starting HID Profile…" to WearPalette.Amber
+        is ConnectionState.HidUnavailable -> state.reason to WearPalette.Error
+        is ConnectionState.Disconnected -> (state.lastError ?: "Select your Galaxy A34 below") to WearPalette.TextSecondary
+        is ConnectionState.Connecting -> "Connecting to ${state.host.name}…" to WearPalette.Amber
+        is ConnectionState.Connected -> "Connected to ${state.host.name}" to WearPalette.Primary
+    }
+
+    Text(
+        text = title,
+        fontSize = 11.sp,
+        fontWeight = FontWeight.Medium,
+        color = color,
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 2.dp)
+    )
+}
