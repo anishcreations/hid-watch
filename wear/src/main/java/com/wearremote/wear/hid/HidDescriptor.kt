@@ -1,26 +1,21 @@
 package com.wearremote.wear.hid
 
 /**
- * Composite USB HID Report Descriptor for a combo Mouse + Keyboard + Consumer Control + Touch Screen device.
+ * Composite USB HID Report Descriptor for a combo Mouse + Keyboard + Consumer Control device.
  *
  * Report IDs:
  * - 1: Mouse (5 bytes: [buttons, dx, dy, wheel, hPan])
  * - 2: Keyboard (8 bytes: [modifiers, reserved, key1..key6])
  * - 3: Consumer Control (2 bytes LE: [usageLow, usageHigh])
- * - 4: Touch Screen Digitizer (5 bytes: [flags, xLow, xHigh, yLow, yHigh])
  */
 object HidDescriptor {
     const val REPORT_ID_MOUSE: Int = 1
     const val REPORT_ID_KEYBOARD: Int = 2
     const val REPORT_ID_CONSUMER: Int = 3
-    const val REPORT_ID_TOUCH: Int = 4
 
     const val MOUSE_REPORT_SIZE: Int = 5
     const val KEYBOARD_REPORT_SIZE: Int = 8
     const val CONSUMER_REPORT_SIZE: Int = 2
-    const val TOUCH_REPORT_SIZE: Int = 5
-
-    const val TOUCH_MAX: Int = 10000
 
     val DESCRIPTOR: ByteArray = byteArrayOf(
         // =====================================================
@@ -104,36 +99,6 @@ object HidDescriptor {
         0x75, 0x10,                         //   Report Size (16)
         0x95.toByte(), 0x01,                //   Report Count (1)
         0x81.toByte(), 0x00,                //   Input (Data, Array)
-        0xC0.toByte(),                      // End Collection (Application)
-
-        // =====================================================
-        // Report ID 4: Single-Touch Digitizer (Touch Screen)
-        // =====================================================
-        0x05, 0x0D,                         // Usage Page (Digitizers)
-        0x09, 0x04,                         // Usage (Touch Screen)
-        0xA1.toByte(), 0x01,                // Collection (Application)
-        0x85.toByte(), REPORT_ID_TOUCH.toByte(), // Report ID (4)
-        0x09, 0x22,                         //   Usage (Finger)
-        0xA1.toByte(), 0x02,                //   Collection (Logical)
-        0x09, 0x42,                         //     Usage (Tip Switch)
-        0x09, 0x32,                         //     Usage (In Range)
-        0x15, 0x00,                         //     Logical Minimum (0)
-        0x25, 0x01,                         //     Logical Maximum (1)
-        0x75, 0x01,                         //     Report Size (1)
-        0x95.toByte(), 0x02,                //     Report Count (2)
-        0x81.toByte(), 0x02,                //     Input (Data, Var, Abs)
-        0x95.toByte(), 0x01,                //     Report Count (1)
-        0x75, 0x06,                         //     Report Size (6)
-        0x81.toByte(), 0x03,                //     Input (Const, Var, Abs) - padding
-        0x05, 0x01,                         //     Usage Page (Generic Desktop)
-        0x09, 0x30,                         //     Usage (X)
-        0x09, 0x31,                         //     Usage (Y)
-        0x15, 0x00,                         //     Logical Minimum (0)
-        0x26, 0x10, 0x27,                   //     Logical Maximum (10000 = 0x2710)
-        0x75, 0x10,                         //     Report Size (16)
-        0x95.toByte(), 0x02,                //     Report Count (2)
-        0x81.toByte(), 0x02,                //     Input (Data, Var, Abs)
-        0xC0.toByte(),                      //   End Collection (Logical)
         0xC0.toByte()                       // End Collection (Application)
     )
 
@@ -141,7 +106,6 @@ object HidDescriptor {
         REPORT_ID_MOUSE -> ByteArray(MOUSE_REPORT_SIZE)
         REPORT_ID_KEYBOARD -> ByteArray(KEYBOARD_REPORT_SIZE)
         REPORT_ID_CONSUMER -> ByteArray(CONSUMER_REPORT_SIZE)
-        REPORT_ID_TOUCH -> ByteArray(TOUCH_REPORT_SIZE)
         else -> ByteArray(0)
     }
 }

@@ -42,21 +42,4 @@ object HidReportBuilder {
     )
 
     fun consumerReleaseReport(): ByteArray = ByteArray(HidDescriptor.CONSUMER_REPORT_SIZE)
-
-    fun touchReport(
-        touching: Boolean,
-        x: Int,
-        y: Int
-    ): ByteArray {
-        val flags = if (touching) 0x03.toByte() else 0x00.toByte()
-        val cx = x.coerceIn(0, HidDescriptor.TOUCH_MAX)
-        val cy = y.coerceIn(0, HidDescriptor.TOUCH_MAX)
-        return byteArrayOf(
-            flags,
-            (cx and 0xFF).toByte(),
-            ((cx shr 8) and 0xFF).toByte(),
-            (cy and 0xFF).toByte(),
-            ((cy shr 8) and 0xFF).toByte()
-        )
-    }
 }

@@ -1,17 +1,16 @@
 # hid-watch
 
-**Wear Remote** — use your Wear OS Galaxy Watch (Watch 4 / 5 / 6 / 7 / Ultra / FE) as a Bluetooth HID **trackpad + touch digitizer + keyboard + navigation remote** for your Android phone — no phone app required in Phase 1.
+**Wear Remote** — use your Wear OS Galaxy Watch (Watch 4 / 5 / 6 / 7 / Ultra / FE) as a Bluetooth HID **trackpad + keyboard + navigation remote** for your Android phone — no phone app required in Phase 1.
 
 <details>
 <summary><b>Why I built this</b></summary>
 
-After a display issue, touch on my phone occasionally drops out at the worst moments — like in the middle of a payment or a quick task. Since I already have a Wear OS watch on my wrist, I built this strictly as a lightweight fallback and extra preparation for whenever a phone screen breaks or stops cooperating: a standalone Bluetooth HID remote to move a cursor, navigate, and type basic input straight from the watch.
+After a display replacement, touch on my phone occasionally drops outo at the worst moments — like in the middle of a payment or a quick task. Since I already have a Wear OS watch on my wrist, I built this strictly as a lightweight fallback and extra preparation for whenever a phone screen breaks or stops cooperating: a standalone Bluetooth HID remote to move a cursor, navigate, and type basic input straight from the watch.
 
 </details>
 
 ## Features (Phase 1 — Bluetooth HID)
 - **Trackpad (`Pad`)**: Slide to move cursor, tap to left-click, long-press to toggle drag-hold, rotate bezel/crown to scroll, plus bottom `Back` / `Home` / `Recents` buttons.
-  - **`Touch: ON` / `Cursor` toggle**: Switch to real HID Touch Digitizer (`Touch: ON`) for direct finger-like swipes and scrolling, or stay in `Cursor` mode for mouse pointer control.
   - **Fullscreen Trackpad**: Tap the subtle expand icon in the top-right corner of the pad to use the entire round watch face edge-to-edge.
 - **Nav Pad (`Nav`)**: Circular D-Pad (`Up` / `Down` / `Left` / `Right` / `OK`), bezel/crown scroll, `Back` / `Home` / `Recents` (long-press `Recents` for quick app switch `Alt+Tab`).
 - **Keyboard**: `Type / Speak` using your watch's native keyboard or voice dictation, plus instant `⌫`, `Space`, `↵`, `Esc`, `Tab`, and `Wake` (Power) keys.
@@ -50,7 +49,7 @@ The APK is output to `wear/build/outputs/apk/debug/wear-debug.apk`.
 ## First-Time Connection (Watch ↔ Phone)
 1. Open **Wear Remote** on your watch and allow **Bluetooth** permissions.
 2. Make sure your phone and watch are paired in Bluetooth settings.
-3. On the **Connect** screen, tap your phone to connect as a Bluetooth mouse, touch digitizer, and keyboard.
+3. On the **Connect** screen, tap your phone to connect as a Bluetooth mouse and keyboard.
    - If the phone prompts to allow input device access, accept it.
 4. Once connected, Wear Remote automatically opens the **Trackpad**.
 

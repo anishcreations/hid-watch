@@ -37,9 +37,6 @@ class WearRemoteViewModel(application: Application) : AndroidViewModel(applicati
     private val _isDragLocked = MutableStateFlow(false)
     val isDragLocked: StateFlow<Boolean> = _isDragLocked.asStateFlow()
 
-    private val _isSwipeMode = MutableStateFlow(false)
-    val isSwipeMode: StateFlow<Boolean> = _isSwipeMode.asStateFlow()
-
     private val _isFullscreenPad = MutableStateFlow(false)
     val isFullscreenPad: StateFlow<Boolean> = _isFullscreenPad.asStateFlow()
 
@@ -49,9 +46,6 @@ class WearRemoteViewModel(application: Application) : AndroidViewModel(applicati
     private var remX = 0f
     private var remY = 0f
     private var rotaryRemainder = 0f
-    private var touchActive = false
-    private var touchX = 5000f
-    private var touchY = 5000f
     private var wasConnected = false
 
     init {
@@ -83,7 +77,6 @@ class WearRemoteViewModel(application: Application) : AndroidViewModel(applicati
         }
         if (newMode != RemoteMode.TRACKPAD) {
             _isFullscreenPad.value = false
-            onTouchSwipeEnd()
         }
         _mode.value = newMode
     }
@@ -109,17 +102,6 @@ class WearRemoteViewModel(application: Application) : AndroidViewModel(applicati
         val next = _sensitivity.value.next()
         _sensitivity.value = next
         prefs.edit().putString(KEY_SENSITIVITY, next.name).apply()
-    }
-
-    fun toggleSwipeMode() {
-        val next = !_isSwipeMode.value
-        _isSwipeMode.value = next
-        if (_isDragLocked.value) {
-            releaseDragLock()
-        }
-        if (!next) {
-            onTouchSwipeEnd()
-        }
     }
 
     fun onTrackpadDragStart() {
@@ -148,27 +130,6 @@ class WearRemoteViewModel(application: Application) : AndroidViewModel(applicati
     fun resetTrackpadRemainder() {
         remX = 0f
         remY = 0f
-    }
-
-    fun onTouchSwipeStart(normX: Float, normY: Float) {
-        touchX = (normX * 10000f).coerceIn(100f, 9900f)
-        touchY = (normY * 10000f).coerceIn(100f, 9900f)
-        touchActive = true
-        transport.sendTouch(true, touchX.roundToInt(), touchY.roundToInt())
-    }
-
-    fun onTouchSwipeMove(normDx: Float, normDy: Float) {
-        if (!touchActive) return
-        touchX = (touchX + normDx * 14500f).coerceIn(0f, 10000f)
-        touchY = (touchY + normDy * 14500f).coerceIn(0f, 10000f)
-        transport.sendTouch(true, touchX.roundToInt(), touchY.roundToInt())
-    }
-
-    fun onTouchSwipeEnd() {
-        if (touchActive) {
-            touchActive = false
-            transport.sendTouch(false, touchX.roundToInt(), touchY.roundToInt())
-        }
     }
 
     fun onTrackpadTap() {

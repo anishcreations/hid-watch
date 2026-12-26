@@ -48,7 +48,6 @@ fun WearRemoteApp(
     val diagnostics by viewModel.diagnostics.collectAsState()
     val sensitivity by viewModel.sensitivity.collectAsState()
     val isDragLocked by viewModel.isDragLocked.collectAsState()
-    val isSwipeMode by viewModel.isSwipeMode.collectAsState()
     val isFullscreenPad by viewModel.isFullscreenPad.collectAsState()
     val lastTyped by viewModel.lastTypedFeedback.collectAsState()
 
@@ -80,13 +79,8 @@ fun WearRemoteApp(
                     RemoteMode.TRACKPAD -> TrackpadScreen(
                         connectionState = connectionState,
                         isDragLocked = isDragLocked,
-                        isSwipeMode = isSwipeMode,
                         isFullscreen = isFullscreenPad,
                         sensitivityLabel = sensitivity.label,
-                        onToggleSwipeMode = {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            viewModel.toggleSwipeMode()
-                        },
                         onToggleFullscreen = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             viewModel.toggleFullscreenPad()
@@ -94,9 +88,6 @@ fun WearRemoteApp(
                         onDragStart = viewModel::onTrackpadDragStart,
                         onDrag = viewModel::onTrackpadDrag,
                         onDragEnd = viewModel::resetTrackpadRemainder,
-                        onTouchSwipeStart = viewModel::onTouchSwipeStart,
-                        onTouchSwipeMove = viewModel::onTouchSwipeMove,
-                        onTouchSwipeEnd = viewModel::onTouchSwipeEnd,
                         onTap = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             viewModel.onTrackpadTap()

@@ -398,13 +398,6 @@ class HidRemoteTransport(
         )
     }
 
-    override fun sendTouch(touching: Boolean, x: Int, y: Int) {
-        sendRawReport(
-            HidDescriptor.REPORT_ID_TOUCH,
-            HidReportBuilder.touchReport(touching, x, y)
-        )
-    }
-
     override suspend fun sendNavAction(action: NavAction) {
         keySendMutex.withLock {
             when (action) {

@@ -52,29 +52,24 @@ import kotlin.math.hypot
 fun TrackpadScreen(
     connectionState: ConnectionState,
     isDragLocked: Boolean,
-    isSwipeMode: Boolean,
     isFullscreen: Boolean,
     sensitivityLabel: String,
-    onToggleSwipeMode: () -> Unit,
     onToggleFullscreen: () -> Unit,
     onDragStart: () -> Unit,
     onDrag: (Float, Float) -> Unit,
     onDragEnd: () -> Unit,
-    onTouchSwipeStart: (Float, Float) -> Unit,
-    onTouchSwipeMove: (Float, Float) -> Unit,
-    onTouchSwipeEnd: () -> Unit,
     onTap: () -> Unit,
     onLongPress: () -> Unit,
     onRotaryScroll: (Float) -> Unit,
     onNavAction: (NavAction) -> Unit
 ) {
     val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(isFullscreen, isSwipeMode) {
+    LaunchedEffect(isFullscreen) {
         focusRequester.requestFocus()
     }
 
     val ringColor = when {
-        isDragLocked || isSwipeMode -> WearPalette.Amber
+        isDragLocked -> WearPalette.Amber
         connectionState is ConnectionState.Connected -> WearPalette.Primary
         connectionState is ConnectionState.Connecting -> WearPalette.Amber
         else -> WearPalette.MutedBorder
@@ -114,25 +109,21 @@ fun TrackpadScreen(
                 .clip(padShape)
                 .background(WearPalette.Surface)
                 .border(1.5.dp, ringColor, padShape)
-                .pointerInput(isSwipeMode) {
+                .pointerInput(Unit) {
                     val touchSlopPx = 8.dp.toPx()
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
-                        val padWidth = size.width.toFloat().coerceAtLeast(1f)
-                        val padHeight = size.height.toFloat().coerceAtLeast(1f)
                         val startPos = down.position
                         var movedPastSlop = false
                         var longPressTriggered = false
                         var lastEventTime = down.uptimeMillis
                         val longPressMs = 450L
 
-                        if (!isSwipeMode) {
-                            onDragStart()
-                        }
+                        onDragStart()
 
                         while (true) {
                             val remainingMs = (longPressMs - (lastEventTime - down.uptimeMillis)).coerceAtLeast(1L)
-                            val event = if (!movedPastSlop && !longPressTriggered && !isSwipeMode) {
+                            val event = if (!movedPastSlop && !longPressTriggered) {
                                 withTimeoutOrNull(remainingMs) {
                                     awaitPointerEvent()
                                 }
@@ -150,8 +141,8 @@ fun TrackpadScreen(
                                 ?: event.changes.firstOrNull()
                             if (change == null || !change.pressed || event.type == PointerEventType.Release) {
                                 if (movedPastSlop) {
-                                    if (isSwipeMode) onTouchSwipeEnd() else onDragEnd()
-                                } else if (!longPressTriggered && !isSwipeMode) {
+                                    onDragEnd()
+                                } else if (!longPressTriggered) {
                                     onTap()
                                 }
                                 break
@@ -167,29 +158,14 @@ fun TrackpadScreen(
                                 if (dist >= touchSlopPx) {
                                     movedPastSlop = true
                                     change.consume()
-                                    if (isSwipeMode) {
-                                        onTouchSwipeStart(
-                                            startPos.x / padWidth,
-                                            startPos.y / padHeight
-                                        )
-                                        onTouchSwipeMove(
-                                            (change.position.x - startPos.x) / padWidth,
-                                            (change.position.y - startPos.y) / padHeight
-                                        )
-                                    } else {
-                                        onDrag(
-                                            change.position.x - startPos.x,
-                                            change.position.y - startPos.y
-                                        )
-                                    }
+                                    onDrag(
+                                        change.position.x - startPos.x,
+                                        change.position.y - startPos.y
+                                    )
                                 }
                             } else if (delta != Offset.Zero) {
                                 change.consume()
-                                if (isSwipeMode) {
-                                    onTouchSwipeMove(delta.x / padWidth, delta.y / padHeight)
-                                } else {
-                                    onDrag(delta.x, delta.y)
-                                }
+                                onDrag(delta.x, delta.y)
                             }
                         }
                     }
@@ -202,21 +178,16 @@ fun TrackpadScreen(
                 Text(
                     text = when {
                         isDragLocked -> "DRAG HOLD"
-                        isSwipeMode -> "TOUCH SWIPE"
                         connectionState is ConnectionState.Connected -> "Slide · Tap · Hold"
                         connectionState is ConnectionState.Connecting -> "Connecting…"
                         else -> "Not Connected"
                     },
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Medium,
-                    color = if (isDragLocked || isSwipeMode) WearPalette.Amber else WearPalette.TextSecondary
+                    color = if (isDragLocked) WearPalette.Amber else WearPalette.TextSecondary
                 )
                 Text(
-                    text = if (isSwipeMode) {
-                        "Swipe & scroll phone screen"
-                    } else {
-                        "Speed $sensitivityLabel · Bezel Scroll"
-                    },
+                    text = "Speed $sensitivityLabel · Bezel Scroll",
                     fontSize = 9.sp,
                     color = WearPalette.TextSecondary.copy(alpha = 0.7f)
                 )
@@ -244,29 +215,6 @@ fun TrackpadScreen(
                     contentDescription = if (isFullscreen) "Exit Fullscreen" else "Fullscreen Trackpad",
                     tint = WearPalette.TextSecondary,
                     modifier = Modifier.size(13.dp)
-                )
-            }
-
-            // Compact bottom-inside toggle between Cursor and Touch Swipe/Scroll
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = if (isFullscreen) 14.dp else 7.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(
-                        if (isSwipeMode) WearPalette.Amber else WearPalette.SurfaceElevated.copy(alpha = 0.9f)
-                    )
-                    .clickable {
-                        onToggleSwipeMode()
-                        focusRequester.requestFocus()
-                    }
-                    .padding(horizontal = 10.dp, vertical = 3.dp)
-            ) {
-                Text(
-                    text = if (isSwipeMode) "Touch: ON" else "Cursor",
-                    fontSize = 9.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = if (isSwipeMode) WearPalette.Background else WearPalette.TextPrimary
                 )
             }
         }
