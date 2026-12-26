@@ -37,6 +37,9 @@ class WearRemoteViewModel(application: Application) : AndroidViewModel(applicati
     private val _isDragLocked = MutableStateFlow(false)
     val isDragLocked: StateFlow<Boolean> = _isDragLocked.asStateFlow()
 
+    private val _isSwipeMode = MutableStateFlow(false)
+    val isSwipeMode: StateFlow<Boolean> = _isSwipeMode.asStateFlow()
+
     private val _lastTypedFeedback = MutableStateFlow<String?>(null)
     val lastTypedFeedback: StateFlow<String?> = _lastTypedFeedback.asStateFlow()
 
@@ -90,9 +93,25 @@ class WearRemoteViewModel(application: Application) : AndroidViewModel(applicati
         prefs.edit().putString(KEY_SENSITIVITY, next.name).apply()
     }
 
+    fun toggleSwipeMode() {
+        val next = !_isSwipeMode.value
+        _isSwipeMode.value = next
+        if (_isDragLocked.value) {
+            releaseDragLock()
+        }
+    }
+
+    fun onTrackpadDragStart() {
+        remX = 0f
+        remY = 0f
+        if (_isSwipeMode.value) {
+            transport.setMouseButtons(1)
+        }
+    }
+
     fun onTrackpadDrag(deltaX: Float, deltaY: Float) {
         val speed = hypot(deltaX, deltaY)
-        val accelBoost = if (speed > 14f) 1.35f else 1f
+        val accelBoost = if (_isSwipeMode.value) 1.5f else if (speed > 14f) 1.35f else 1f
         val scale = _sensitivity.value.multiplier * accelBoost
 
         remX += deltaX * scale
@@ -103,7 +122,7 @@ class WearRemoteViewModel(application: Application) : AndroidViewModel(applicati
         if (moveX != 0 || moveY != 0) {
             remX -= moveX
             remY -= moveY
-            val buttons = if (_isDragLocked.value) 1 else 0
+            val buttons = if (_isDragLocked.value || _isSwipeMode.value) 1 else 0
             transport.moveMouse(dx = moveX, dy = moveY, buttons = buttons)
         }
     }
@@ -111,6 +130,9 @@ class WearRemoteViewModel(application: Application) : AndroidViewModel(applicati
     fun resetTrackpadRemainder() {
         remX = 0f
         remY = 0f
+        if (_isSwipeMode.value && !_isDragLocked.value) {
+            transport.setMouseButtons(0)
+        }
     }
 
     fun onTrackpadTap() {

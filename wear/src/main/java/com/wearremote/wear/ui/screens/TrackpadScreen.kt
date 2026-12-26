@@ -47,7 +47,10 @@ import com.wearremote.wear.ui.theme.WearPalette
 fun TrackpadScreen(
     connectionState: ConnectionState,
     isDragLocked: Boolean,
+    isSwipeMode: Boolean,
     sensitivityLabel: String,
+    onToggleSwipeMode: () -> Unit,
+    onDragStart: () -> Unit,
     onDrag: (Float, Float) -> Unit,
     onDragEnd: () -> Unit,
     onTap: () -> Unit,
@@ -61,7 +64,7 @@ fun TrackpadScreen(
     }
 
     val ringColor = when {
-        isDragLocked -> WearPalette.Amber
+        isDragLocked || isSwipeMode -> WearPalette.Amber
         connectionState is ConnectionState.Connected -> WearPalette.Primary
         connectionState is ConnectionState.Connecting -> WearPalette.Amber
         else -> WearPalette.MutedBorder
@@ -95,6 +98,7 @@ fun TrackpadScreen(
                 }
                 .pointerInput(Unit) {
                     detectDragGestures(
+                        onDragStart = { onDragStart() },
                         onDragEnd = { onDragEnd() },
                         onDragCancel = { onDragEnd() },
                         onDrag = { change, dragAmount ->
@@ -111,18 +115,43 @@ fun TrackpadScreen(
                 Text(
                     text = when {
                         isDragLocked -> "DRAG HOLD"
+                        isSwipeMode -> "SWIPE / SCROLL"
                         connectionState is ConnectionState.Connected -> "Slide · Tap · Hold"
                         connectionState is ConnectionState.Connecting -> "Connecting…"
                         else -> "Not Connected"
                     },
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Medium,
-                    color = if (isDragLocked) WearPalette.Amber else WearPalette.TextSecondary
+                    color = if (isDragLocked || isSwipeMode) WearPalette.Amber else WearPalette.TextSecondary
                 )
                 Text(
-                    text = "Speed $sensitivityLabel · Bezel Scroll",
+                    text = if (isSwipeMode) {
+                        "Drag any direction on phone"
+                    } else {
+                        "Speed $sensitivityLabel · Bezel Scroll"
+                    },
                     fontSize = 9.sp,
                     color = WearPalette.TextSecondary.copy(alpha = 0.7f)
+                )
+            }
+
+            // Compact bottom-inside toggle between cursor move and touch swipe/scroll
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 8.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(
+                        if (isSwipeMode) WearPalette.Amber else WearPalette.SurfaceElevated
+                    )
+                    .clickable(onClick = onToggleSwipeMode)
+                    .padding(horizontal = 10.dp, vertical = 3.dp)
+            ) {
+                Text(
+                    text = if (isSwipeMode) "Swipe: ON" else "Swipe: OFF",
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (isSwipeMode) WearPalette.Background else WearPalette.TextPrimary
                 )
             }
         }
